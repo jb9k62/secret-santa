@@ -39,7 +39,7 @@ export function createMailgunSender(config: MailgunConfig): EmailSender {
   const mg = mailgun.client({
     username: 'api',
     key: config.apiKey,
-    url: config.region === 'eu' ? 'https://api.eu.mailgun.net' : undefined,
+    // url: config.region === 'eu' ? 'https://api.eu.mailgun.net' : undefined,
   });
 
   return {
