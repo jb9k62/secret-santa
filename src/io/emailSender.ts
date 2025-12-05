@@ -32,14 +32,49 @@ export function createEmailContent(assignment: Assignment): {
 }
 
 /**
- * Creates a Mailgun-based email sender
+ * Validates Mailgun domain configuration
+ * Useful for debugging auth issues
  */
-export function createMailgunSender(config: MailgunConfig): EmailSender {
+export async function validateMailgunConfig(config: MailgunConfig): Promise<Result<{ domain: string; state: string }, Error>> {
   const mailgun = new Mailgun(FormData);
+  const url = config.region === 'eu' ? 'https://api.eu.mailgun.net' : undefined;
+
   const mg = mailgun.client({
     username: 'api',
     key: config.apiKey,
-    // url: config.region === 'eu' ? 'https://api.eu.mailgun.net' : undefined,
+    url,
+  });
+
+  try {
+    const domain = await mg.domains.get(config.domain);
+    return ok({ domain: domain.name, state: domain.state });
+  } catch (error) {
+    const e = error as Error & { status?: number; details?: string };
+    return err(new Error(`Domain validation failed: ${e.message} (status: ${e.status})`));
+  }
+}
+
+/**
+ * Creates a Mailgun-based email sender
+ */
+export function createMailgunSender(config: MailgunConfig, debug = false): EmailSender {
+  const mailgun = new Mailgun(FormData);
+
+  const url = config.region === 'eu' ? 'https://api.eu.mailgun.net' : undefined;
+
+  if (debug) {
+    console.log('\n[DEBUG] Mailgun config:');
+    console.log(`  Domain: ${config.domain}`);
+    console.log(`  From: ${config.from}`);
+    console.log(`  Region: ${config.region || 'us (default)'}`);
+    console.log(`  API URL: ${url || 'https://api.mailgun.net (default)'}`);
+    console.log(`  API Key: ${config.apiKey.slice(0, 8)}...${config.apiKey.slice(-4)}`);
+  }
+
+  const mg = mailgun.client({
+    username: 'api',
+    key: config.apiKey,
+    url,
   });
 
   return {
@@ -47,16 +82,28 @@ export function createMailgunSender(config: MailgunConfig): EmailSender {
       const content = createEmailContent(assignment);
 
       try {
-        await mg.messages.create(config.domain, {
+        const response = await mg.messages.create(config.domain, {
           from: config.from,
           to: [assignment.gifter.email],
           subject: content.subject,
           text: content.text,
           html: content.html,
         });
+        if (debug) {
+          console.log(`[DEBUG] Send success: ${JSON.stringify(response)}`);
+        }
         return ok(undefined);
       } catch (error) {
-        const e = error as Error;
+        const e = error as Error & { status?: number; details?: string; type?: string };
+        if (debug) {
+          console.log(`[DEBUG] Send error:`, {
+            message: e.message,
+            status: e.status,
+            details: e.details,
+            type: e.type,
+            fullError: JSON.stringify(e, Object.getOwnPropertyNames(e), 2),
+          });
+        }
         return err(new Error(`Failed to send email to ${assignment.gifter.email}: ${e.message}`));
       }
     },

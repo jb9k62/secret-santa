@@ -11,13 +11,20 @@
 import 'dotenv/config';
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
-import type { CliOptions, MailgunConfig } from './types.ts';
+import type { MailgunConfig } from './types.ts';
+
+interface CliOptions {
+  filePath: string;
+  dryRun: boolean;
+  debug: boolean;
+}
 import { readParticipantsFile } from './io/fileReader.ts';
 import { assign } from './core/assign.ts';
 import {
   createMailgunSender,
   createMockSender,
   sendAllAssignments,
+  validateMailgunConfig,
 } from './io/emailSender.ts';
 
 /**
@@ -28,6 +35,7 @@ function parseCliArgs(): CliOptions | null {
     allowPositionals: true,
     options: {
       'dry-run': { type: 'boolean', default: false },
+      debug: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -46,6 +54,7 @@ function parseCliArgs(): CliOptions | null {
   return {
     filePath: resolve(positionals[0]),
     dryRun: values['dry-run'] ?? false,
+    debug: values.debug ?? false,
   };
 }
 
@@ -61,6 +70,7 @@ Usage:
 
 Options:
   --dry-run    Show assignments without sending emails
+  --debug      Show detailed Mailgun configuration and errors
   -h, --help   Show this help message
 
 Example:
@@ -143,9 +153,24 @@ async function main(): Promise<void> {
   });
   console.log('─'.repeat(40));
 
-  // 6. Send emails
+  // 6. Validate and send emails
+  if (options.debug && !options.dryRun) {
+    console.log('\n[DEBUG] Validating Mailgun domain...');
+    const validation = await validateMailgunConfig(config!);
+    if (validation.ok) {
+      console.log(`[DEBUG] Domain valid: ${validation.value.domain} (state: ${validation.value.state})`);
+    } else {
+      console.error(`[DEBUG] ${validation.error.message}`);
+      console.error('[DEBUG] This likely means:');
+      console.error('  - Wrong API key (check MAILGUN_API_KEY)');
+      console.error('  - Wrong domain (check MAILGUN_DOMAIN)');
+      console.error('  - Wrong region (try setting MAILGUN_REGION=eu if your domain is EU-based)');
+      console.error('  - API key does not have access to this domain');
+    }
+  }
+
   console.log('\nSending emails...\n');
-  const sender = options.dryRun ? createMockSender() : createMailgunSender(config!);
+  const sender = options.dryRun ? createMockSender() : createMailgunSender(config!, options.debug);
   const results = await sendAllAssignments(assignments, sender);
 
   // 7. Report results
