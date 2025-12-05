@@ -9,11 +9,18 @@
     "test": "node --experimental-strip-types --test tests/**/*.test.ts",
     "test:watch": "node --experimental-strip-types --test --watch tests/**/*.test.ts"
   },
-  "keywords": ["secret-santa", "cli", "mailgun"],
+  "keywords": [
+    "secret-santa",
+    "cli",
+    "mailgun"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
     "dotenv": "^16.4.5",
     "mailgun.js": "^10.2.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }
