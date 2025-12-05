@@ -1,0 +1,19 @@
+{
+  "name": "secret-santa",
+  "version": "1.0.0",
+  "description": "Secret Santa gift assignment CLI - Functional Pipeline Architecture",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts",
+    "start:dry": "node --experimental-strip-types src/index.ts --dry-run",
+    "test": "node --experimental-strip-types --test tests/**/*.test.ts",
+    "test:watch": "node --experimental-strip-types --test --watch tests/**/*.test.ts"
+  },
+  "keywords": ["secret-santa", "cli", "mailgun"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mailgun.js": "^10.2.3"
+  }
+}

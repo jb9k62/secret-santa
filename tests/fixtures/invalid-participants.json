@@ -1,0 +1,4 @@
+[
+  { "name": "", "email": "invalid-email" },
+  { "name": "Bob", "email": "bob@example.com" }
+]
